@@ -8,6 +8,7 @@ Os metadados da tarefa ficam no frontmatter YAML no topo de cada arquivo `task_N
 - `title`: Título legível da tarefa. Deve coincidir com o primeiro H1 no corpo da tarefa.
 - `type`: Slug do tipo de trabalho permitido. Use `[tasks].types` de `.specs/config.toml` quando configurado; caso contrário, use os padrões embutidos: `frontend`, `backend`, `mobile`, `docs`, `test`, `infra`, `refactor`, `chore`, `bugfix`.
 - `complexity`: Classificação de dificuldade. Deve ser uma de: `low`, `medium`, `high`, `critical`.
+- `git_root`: Pasta do repositório Git da tarefa, relativa à raiz do workspace. Uma tarefa tem um único `git_root`.
 - `dependencies`: Lista YAML de nomes de arquivos de tarefa que devem ser concluídos antes desta tarefa. Use `[]` quando não houver dependências.
 
 ## Valores de Status
@@ -16,6 +17,8 @@ Valores válidos de `status`:
 
 - `pending` — a tarefa não foi iniciada.
 - `in_progress` — a tarefa está sendo trabalhada no momento.
+- `manual_pending` — implementada, com as validações automáticas verdes; falta só validação do dev.
+- `blocked` — falhou ou depende de tarefa bloqueada.
 - `completed` — a tarefa está finalizada e verificada.
 - `done` — tratado como completed.
 - `finished` — tratado como completed.

@@ -1,100 +1,39 @@
 ---
 name: qa-review
-description: QA de feature em .specs/<slug>/ — gera execute_qa.md (playbook) e/ou executa revisão pós-implementação contra PRD/TechSpec/tasks, produzindo bugs.md (relatório, bugs, desvios), qa-screenshots/ para UI, e opcionalmente qa-tasks.md para execute-task. Use após tasks concluídas ou quando pedir execute_qa, rodada de QA ou revisão antes de entregar.
+description: Verifica uma demanda implementada contra os critérios de aceite do PRD, TechSpec e tasks (.specs/<slug>/) ou de um plano (.plans/<slug>/), testando o que é permitido e entregando ao dev o roteiro do resto. Gera bugs.md e, a pedido, só o roteiro em execute_qa.md. Use após a implementação ou quando pedirem QA. Não use para revisar qualidade de código (/code-review) nem para corrigir bugs.
+argument-hint: "<slug ou pasta> [--roteiro]"
 ---
 
 # QA Review
 
-Uma skill para **planejar** e **executar** QA de features do 1Trainer. Artefatos ficam em `.specs/<slug>/`.
+Responda se o que foi pedido foi entregue, com evidência. Não altere código nem os documentos da demanda. Escreva em pt-BR.
 
-## Modos de uso
+1. **Reúna os critérios.** Na spec, os `CA` do `_prd.md`, os contratos do `_techspec.md` e o `Success Criteria` das tasks. No plano, o resultado observável, os invariants e o critério de conclusão das fases. Localize também as validações manuais já pendentes.
+2. **Localize a entrega:** a branch `orchestrator/<slug>` ou a que o dev indicar. Confira o que foi implementado contra o escopo, inclusive o que ficou de fora.
+3. **Separe o que você pode testar.** Leia os `AGENTS.md`. Onde o banco for o de produção, não rode nem acione nada que grave, envie e-mail ou dispare robô, nem pela tela. O que não puder testar vira roteiro para o dev. Combine com ele ambiente e acesso; nunca procure nem invente credenciais.
+4. **Teste** por critério: fluxo principal, erro, vazio, permissão e consumidores existentes. Em tela, salve capturas em `qa-screenshots/NN-descricao.png`, sem dados pessoais ou credenciais.
+5. **Escreva `bugs.md`** na pasta da demanda e diga o veredito.
 
-| Modo | Quando | Saída principal |
-|------|--------|-----------------|
-| **Playbook** | Usuário pede só `execute_qa`, prompt de QA ou preparar rodada | `execute_qa.md` |
-| **Execução** | Implementação pronta, “rodar QA”, “revisar feature X” | `bugs.md` (+ `qa-screenshots/` se UI) |
-| **Completo** | Pedido ambíguo | Gerar `execute_qa.md` se não existir, depois seguir e produzir `bugs.md` |
+Com `--roteiro`, pare após o passo 3 e grave só `execute_qa.md`: ambiente, critério, passos, resultado esperado e quem executa. Se ele já existir, siga-o.
 
-## Entrada obrigatória
+## `bugs.md`
 
-- `.specs/<slug>/` com pelo menos `_prd.md`.
-- Para execução: preferir `_techspec.md` e `_tasks.md` presentes; tasks concluídas ou usuário ciente de pendências.
+```md
+# QA — [Nome]
+**Data:** AAAA-MM-DD · **Branch:** [branch] · **Veredito:** aprovado | reprovado | parcial
 
-## Artefatos de leitura
+## Critérios
+| Critério | Resultado (ok, falhou, não verificado) | Evidência |
 
-| Arquivo | Obrigatório | Uso |
-|---------|-------------|-----|
-| `_prd.md` | Sim | Requisitos e critérios de negócio |
-| `_techspec.md` | Sim na execução | Contratos, rotas, testes |
-| `_tasks.md` | Sim na execução | Escopo e status |
-| `task_XX.md` | Condicional | Aceite detalhado por task |
-| `adrs/*.md` | Opcional | Decisões verificáveis |
-| `execute_qa.md` | Se existir | Seguir playbook já gerado |
+## Bugs
+### BUG-01 — [Título] (crítico | alto | médio | baixo)
+[Passos, esperado, obtido, evidência e local provável no código]
 
-## Saídas
+## Desvios do pedido
+## Para o dev validar
+[Passo a passo e resultado esperado]
+```
 
-### `execute_qa.md` (modo playbook)
-
-Gerar em `.specs/<slug>/execute_qa.md` com:
-
-1. Papel do QA — PRD + TechSpec + tasks como fonte de verdade.
-2. **Limites** — `<critical>`: nesta rodada **não alterar código** da feature; documentar em `bugs.md` (e `qa-tasks.md` se necessário), salvo pedido explícito do usuário.
-3. **Monorepo** — `admin/` (Next), `api/` (Express/Mongo), `app/` (Expo) conforme escopo.
-4. Tabela de artefatos com paths reais.
-5. **Ambiente** — `cd admin && npm run dev`, `cd api && npm run dev`, `cd app && npx expo start` quando aplicável; `.env` conforme `api/CLAUDE.md`.
-6. Objetivos e **mapa requisito → verificação** (tabela do PRD).
-7. **Rastreio implementação ↔ escopo** — cruzar tasks com arquivos no repo.
-8. **Regras** — `admin/.cursor/rules/*.mdc` aplicáveis; `CLAUDE.md` raiz e dos subprojetos.
-9. Etapas: docs → rastreio → ambiente → testes (MCP browser / manual) → API (`npm test` em `api/`) → lint (`npm run lint` em `admin/`) → `bugs.md`.
-10. `qa-screenshots/` — convenção `NN-descricao-kebab.png`; N/A se só backend.
-11. Checklist final e referência a skills `final-verify`, `execute-task` se houver correções.
-
-**Esta skill no modo playbook** não altera `_prd.md`, `_techspec.md` nem tasks.
-
-### `bugs.md` (modo execução)
-
-Criar ou atualizar em `.specs/<slug>/bugs.md` em **pt-BR**, com subsecções:
-
-1. Resumo da implementação verificada
-2. Bugs encontrados (ID, severidade, passos, evidência)
-3. Crítica e melhorias
-4. Desvios do PRD/TechSpec/tasks
-5. Conformidade com regras/skills
-
-Ligar fluxos de UI a arquivos em `qa-screenshots/` (paths relativos à raiz do repo).
-
-### `qa-screenshots/` (UI)
-
-Obrigatório quando a feature tiver superfície admin/app: `.specs/<slug>/qa-screenshots/`.
-
-### `qa-tasks.md` (opcional)
-
-Se houver issues acionáveis: lista com critérios de aceite para **`execute-task`**. Omitir se QA passou limpo.
-
-Não usar `_qa-report.md` — **`bugs.md`** é o relatório canônico.
-
-## Workflow de execução
-
-1. Ler contexto (PRD, TechSpec, tasks, ADRs).
-2. Se não houver `execute_qa.md` e o escopo for grande, gerar playbook primeiro ou seguir estrutura acima inline.
-3. Rastrear código implementado vs tasks (grep, paths da TechSpec).
-4. Testar conforme escopo (API, admin UI, app).
-5. Capturar screenshots por fluxo crítico de UI.
-6. Preencher `bugs.md` com evidências reproduzíveis.
-7. Usar **`final-verify`** antes de declarar “QA aprovado”.
-8. Gerar `qa-tasks.md` apenas se houver correções pendentes.
-
-## Princípios
-
-- Aderência estrita ao PRD e TechSpec.
-- Feedback acionável; não inventar credenciais.
-- Não editar código-fonte da feature nesta rodada salvo pedido explícito.
-
-## Verificação antes de concluir
-
-- [ ] `.specs/<slug>/` e artefatos de entrada lidos
-- [ ] `bugs.md` com todas as subsecções (modo execução)
-- [ ] `execute_qa.md` criado se pedido (modo playbook)
-- [ ] `qa-screenshots/` populada ou N/A documentado
-- [ ] Rastreio implementação ↔ escopo feito
-- [ ] Verificação (`final-verify`) com evidência quando declarar sucesso
+- `aprovado`: todos os critérios ok. `reprovado`: algum falhou. `parcial`: nada falhou, mas há critério não verificado.
+- Nova rodada atualiza o mesmo arquivo: confira primeiro os bugs anteriores e preserve os IDs.
+- Havendo bugs, ofereça transformá-los em tasks (`create-tasks`) ou em uma fase do plano (`document-plan --update`).

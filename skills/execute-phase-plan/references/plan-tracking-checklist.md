@@ -11,7 +11,8 @@ Aplique ao atualizar `.plans/<plan-slug>/README.md` após executar uma fase. O p
    - `[!]` quando bloqueada — exige entrada correspondente em **Deferred / Blocked**.
 3. **Phase Outline** — coluna `Status` da fase:
    - `✅` somente com **todas** as tasks da fase em `[x]` e o Definition of Done atendido.
-   - `🔄` se alguma task ficou `[~]`.
+   - `🔍` se está tudo implementado e verde e falta só validação manual do dev.
+   - `🔄` se alguma task ficou `[~]` por outro motivo.
    - `⚠️` se alguma ficou `[!]`.
 4. **Progress Log** — nova entrada, append-only:
    ```md

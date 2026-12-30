@@ -19,7 +19,6 @@
 *Regras de ouro que não podem ser quebradas durante a implementação.*
 
 1. **<Título curto>** — <restrição concreta, com o caminho/contrato afetado>
-2. **Sem código morto** — ao substituir uma implementação, remover no mesmo passo tudo que ficou sem uso (símbolos, arquivos, testes órfãos, imports).
 
 ---
 
@@ -42,9 +41,9 @@
 | **2 — <Nome>** | <objetivo> | 1 | `<git_root>` | <critério observável e verificável> | ⏳ |
 | **3 — <Nome>** | <objetivo> | 1 | `<git_root>` | <critério observável e verificável> | ⏳ |
 
-*Status: ⏳ não iniciada · 🔄 em progresso · ✅ concluída · ⚠️ bloqueada*
+*Status: ⏳ não iniciada · 🔄 em progresso · ✅ concluída · 🔍 implementada, falta validação manual do dev · ⚠️ bloqueada*
 
-> `Depende de` e `Git root` são o contrato com o `plan-orchestrator`: fases sem dependência mútua e em `git_root` distintos podem rodar em paralelo. Nunca deixe essas colunas vazias.
+> `Depende de` e `Git root` são o contrato com o `plan-orchestrator`: fases sem dependência mútua podem rodar em paralelo, desde que não toquem os mesmos arquivos. Nunca deixe essas colunas vazias. Fase que só o dev executa (SQL, deploy, console externo) começa com "[dev]" no nome.
 
 ---
 
@@ -60,9 +59,11 @@
 ---
 
 ## 🧭 Architecture Decision Records
+*(Omita se não houver ADR.)*
+
 | ADR | Título | Resumo |
 | :--- | :--- | :--- |
-| [ADR-001](<plan-slug>/adrs/adr-001.md) | <Título> | <uma linha: o que foi decidido e o que foi rejeitado> |
+| [ADR-001](adrs/adr-001.md) | <Título> | <uma linha: o que foi decidido e o que foi rejeitado> |
 
 ---
 
@@ -72,7 +73,6 @@
 ### Iteração 0 — Setup
 - **Branch:** `—`
 - **Resumo:** Plano criado. Decisões fechadas com o usuário: <lista curta>.
-- **Arquivos:** `.plans/<plan-slug>/README.md`, `.plans/<plan-slug>/adrs/adr-001.md`
 - **Validação:** —
 
 ---
@@ -85,6 +85,7 @@
 ---
 
 ## ✅ Checklists por Fase
+*(Só para fase que precise de mais detalhe do que a Master Task List já dá.)*
 
 ### Fase 1 — <Nome>
 - [ ] <step detalhado, com caminho real>
@@ -106,7 +107,7 @@
 ---
 
 ## 🔧 Comandos do Projeto
-*(Preencher com os comandos reais deste repositório; é o que os executores vão rodar.)*
+*(Só comandos reais que o `AGENTS.md` do repositório permite à IA. O que for proibido ou manual entra como passo do dev.)*
 
 | Ação | Comando |
 | :--- | :--- |

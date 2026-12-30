@@ -1,7 +1,7 @@
 ---
 name: execute-phase-plan
-description: Executa uma fase inteira de um plano gerado pelo document-plan (.plans/<plan-slug>/README.md) — implementa todas as tasks da fase, valida com os comandos declarados e atualiza o plano (status, checklists, Progress Log, Resume Point) ao final. Use quando houver um plano faseado e o pedido for executar uma fase. Não use para tasks de PRD em .specs/ (use execute-task) nem dentro de um worker do plan-orchestrator (use execute-orchestrated-plan-phase).
-argument-hint: "<caminho-do-plano> <fase> [--no-commit]"
+description: Executa uma fase inteira de um plano gerado pelo document-plan (.plans/<plan-slug>/README.md) — implementa todas as tasks da fase, valida com os comandos declarados e atualiza o plano (status, checklists, Progress Log, Resume Point) ao final. Use quando houver um plano faseado e o pedido for executar uma fase. Não use para tasks de PRD em .specs/ (use execute-task).
+argument-hint: "<caminho-do-plano> <fase> [--commit]"
 ---
 
 # Execute Phase Plan
@@ -14,7 +14,7 @@ Unidade de trabalho = **fase**, não task. Todas as tasks da fase são implement
 
 ```bash
 /execute-phase-plan .plans/<plan-slug>/README.md 2
-/execute-phase-plan .plans/<plan-slug>/README.md 2 --no-commit
+/execute-phase-plan .plans/<plan-slug>/README.md 2 --commit
 /execute-phase-plan .plans/<plan-slug>/README.md          # usa a fase do Resume Point
 ```
 
@@ -22,7 +22,7 @@ Unidade de trabalho = **fase**, não task. Todas as tasks da fase são implement
 
 - `plan_file` — caminho de `.plans/<plan-slug>/README.md`.
 - `phase` — número ou nome da fase. Se omitido, derive do `Current Phase` / `Resume Point` do header.
-- `auto_commit` — padrão **habilitado**; `--no-commit` desabilita.
+- `--commit` — cria o commit local ao final. Sem ele, o diff fica para revisão.
 - Derivados do plano (não peça ao usuário se estiverem no documento): `git_root` da fase, ADRs em `.plans/<plan-slug>/adrs/`.
 
 ## Fluxo de Trabalho
@@ -33,7 +33,7 @@ Unidade de trabalho = **fase**, não task. Todas as tasks da fase são implement
 - Leia todos os ADRs em `.plans/<plan-slug>/adrs/`. ADR com Status `Substituído por` ou `Descontinuado` **não** vale como decisão vigente — siga o substituto.
 - Leia os arquivos de convenção do repositório: `AGENTS.md` / `CLAUDE.md` / `CONTRIBUTING.md` da raiz do workspace **e** os de cada módulo ou diretório que a fase toca, quando existirem. Regras locais têm precedência sobre as da raiz.
 - Anote os comandos reais do projeto a partir da seção **Comandos do Projeto** do plano. Se ela não existir, descubra-os no repositório (arquivo de scripts, Makefile, config de CI) antes de validar — nunca invente um comando.
-- **Portão de dependência:** verifique a coluna `Depende de` da fase no Phase Outline. Se alguma fase predecessora não estiver `✅`, **pare** e reporte — não implemente fora de ordem.
+- **Portão de dependência:** verifique a coluna `Depende de` da fase no Phase Outline. Se alguma fase predecessora não estiver `✅` ou `🔍`, **pare** e reporte. Com `🔍`, siga só se esta fase não depender do resultado da checagem manual, e avise o dev.
 - **Portão de conflito:** se a especificação de uma task contradisser um Invariant ou um ADR vigente, **pare e reporte a contradição**. Não adivinhe qual vence.
 - Reconcilie o estado do workspace (branch atual, alterações não commitadas) antes de editar.
 
@@ -42,7 +42,7 @@ Unidade de trabalho = **fase**, não task. Todas as tasks da fase são implement
 - Extraia da Master Task List **todas** as tasks cuja coluna `Fase` é a fase alvo, na ordem de `Deps`.
 - Some os itens do **Checklist da Fase** correspondente.
 - Imprima o checklist numerado completo **antes** de implementar qualquer coisa — ele é o portão da fase.
-- **Capture o sinal pré-mudança**: rode agora os comandos de validação da fase e registre a saída atual (a falha, o erro, o teste vermelho). Isso é o baseline que prova que a fase ainda não estava feita.
+- **Capture o sinal pré-mudança**: rode agora os comandos de validação da fase que o `AGENTS.md` do repositório permite e registre a saída atual (a falha, o erro, o teste vermelho). Isso é o baseline que prova que a fase ainda não estava feita.
 - Não prossiga para a validação final sem ter tratado cada item.
 
 ### 3. Implemente a fase
@@ -55,9 +55,9 @@ Unidade de trabalho = **fase**, não task. Todas as tasks da fase são implement
 
 ### 4. Valide e faça auto-revisão
 
-- Execute o comando de validação de **cada task** da fase — não apenas a verificação ampla do repositório.
+- Execute o comando de validação de **cada task** da fase — não apenas a verificação ampla do repositório. Comando proibido pelo `AGENTS.md` não é executado, mesmo que conste no plano: vira validação manual.
 - Execute o critério de Definition of Done da fase, do Phase Outline.
-- Use a skill instalada `final-verify`. Obrigatório, independentemente do modo de commit.
+- Use a skill instalada `final-verify`. Obrigatório, com ou sem commit.
 - Faça auto-revisão do diff e resolva todo problema bloqueante antes de tocar no plano.
 - Validação que só pode ser feita manualmente (QA visual, console externo, credencial): **não invente resultado**. Marque a task como `[~]`, descreva exatamente o que o usuário precisa checar e registre em **Deferred / Blocked**.
 
@@ -75,9 +75,9 @@ Aplique `references/plan-tracking-checklist.md` na íntegra. Sequência obrigat�
 
 ### 6. Trate o commit
 
-- Com auto-commit: **um** commit local após validação limpa, auto-revisão e atualização do plano.
+- Com `--commit` ou pedido do dev: **um** commit local após validação limpa, auto-revisão e atualização do plano.
 - O commit inclui o código no `git_root` da fase. `.plans/` pode estar fora do repositório Git em questão — só inclua o plano no commit se ele estiver de fato versionado ali.
-- Sem auto-commit: deixe o diff pronto para revisão manual.
+- Sem isso: deixe o diff pronto para revisão manual.
 - **Nunca faça push.**
 
 ### 7. Relatório
@@ -105,7 +105,7 @@ Todas as saídas, comentários de código e atualizações do plano em **Portugu
 
 | Situação | Ação |
 |----------|------|
-| Fase predecessora não `✅` | Parar e reportar; não implementar fora de ordem |
+| Fase predecessora não `✅` nem `🔍` | Parar e reportar; não implementar fora de ordem |
 | Task contradiz Invariant ou ADR | Parar e reportar a contradição |
 | Validação falha | Manter status inalterado; registrar a falha no Progress Log; não marcar `[x]` |
 | Sinal pré-mudança não reproduzível | Capturar o baseline mais forte disponível e declarar a limitação |
@@ -119,5 +119,4 @@ Todas as saídas, comentários de código e atualizações do plano em **Portugu
 |-------|--------|
 | `document-plan --update` | Só atualizar o plano a partir do código, sem implementar |
 | `plan-orchestrator` | Executar o plano inteiro em ondas paralelas |
-| `execute-orchestrated-plan-phase` | Variante desta skill para workers do orquestrador (não atualiza o plano) |
 | `final-verify` | Obrigatória no passo 4 |

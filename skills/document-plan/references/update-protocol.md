@@ -26,7 +26,7 @@ Sem nenhuma das quatro → a task continua `[ ]`.
 | `[x]` | Concluído | Evidência de nível 1 ou 2 **e** o critério da coluna Validação atendido |
 | `[!]` | Bloqueado | Entrada correspondente em **Deferred / Blocked** |
 
-Status da fase no Phase Outline: `⏳` (não iniciada), `🔄` (em progresso), `✅` (todas as tasks `[x]`), `⚠️` (bloqueada).
+Status da fase no Phase Outline: `⏳` (não iniciada), `🔄` (em progresso), `✅` (todas as tasks `[x]`), `🔍` (implementada e verde, falta só validação manual do dev), `⚠️` (bloqueada).
 
 ## Sequência da atualização
 
