@@ -1,9 +1,10 @@
-# Checklist de Tracking
+# Tracking da task
 
-Aplique este checklist ao atualizar os arquivos de tracking de tarefas do PRD.
-
-1. Atualize os checkboxes do arquivo da tarefa atual que correspondem às subtarefas concluídas.
-2. Mude o status da tarefa para `completed` apenas após a implementação, a validação e a auto-revisão estarem completas.
-3. Atualize a entrada do arquivo mestre `_tasks.md` que aponta para o arquivo da tarefa atual.
-4. Reveja a especificação da tarefa e os documentos de apoio do PRD antes de marcar qualquer coisa como concluída.
-5. Siga o modo de commit do chamador e as regras de staging do repositório ao decidir se os arquivos de tracking devem entrar em um commit.
+1. Em `task_NN.md`, marque só os itens com evidência.
+2. Acrescente `## Resultado`: validações executadas com resultado real, checagens manuais pendentes, divergências e notas.
+3. Defina o status, com o mesmo valor no frontmatter e em `_tasks.md`:
+   - `completed`: tudo implementado e verificado.
+   - `manual_pending`: implementado e com validações automáticas verdes; falta só o dev validar.
+   - `blocked`: não dá para seguir; registre a causa.
+   - `in_progress`: qualquer outro caso.
+4. Decisão estrutural nova vira ADR novo em `adrs/`. ADR existente não é reescrito: marque o antigo como substituído.

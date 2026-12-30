@@ -5,83 +5,83 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import inquirer from 'inquirer';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const skillsDir = path.join(__dirname, '..', 'skills');
-const destDir = process.cwd();
+const packageDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const claudeDir = path.join(process.cwd(), '.claude');
+const legacySkillsDir = path.join(process.cwd(), '.agents', 'skills');
 
-async function getSkills() {
-  const entries = await fs.promises.readdir(skillsDir, { withFileTypes: true });
-  return entries
+// Pastas de que os orquestradores dependem, além da própria skill.
+const ORCHESTRATOR_DIRS = ['agents', 'hooks', 'orchestrator'];
+const ORCHESTRATORS = ['plan-orchestrator', 'task-orchestrator'];
+
+// Skills que leem arquivos de outra skill.
+const REQUIRED_SKILLS = {
+  'create-prd': ['document-plan'],
+  'plan-orchestrator': ['document-plan'],
+};
+
+function listSkills() {
+  return fs
+    .readdirSync(path.join(packageDir, 'skills'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
 }
 
-async function copyDir(src, dest) {
-  await fs.promises.mkdir(dest, { recursive: true });
-  const entries = await fs.promises.readdir(src, { withFileTypes: true });
-
-  for (const entry of entries) {
+function copyDir(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, entry.name);
-
     if (entry.isDirectory()) {
-      await copyDir(srcPath, destPath);
+      copyDir(srcPath, destPath);
     } else {
-      await fs.promises.copyFile(srcPath, destPath);
+      fs.copyFileSync(srcPath, destPath);
+      if (/\.(sh|py)$/.test(entry.name)) fs.chmodSync(destPath, 0o755);
     }
   }
 }
 
-async function copySkill(skillName, destination) {
-  const source = path.join(skillsDir, skillName);
-  const dest = path.join(destination, '.agents', 'skills', skillName);
+function install(relativePath) {
+  console.log(`✓ Installing ${relativePath}...`);
+  copyDir(path.join(packageDir, relativePath), path.join(claudeDir, relativePath));
+}
 
-  process.stdout.write(`✓ Installing ${skillName}...\n`);
-  await copyDir(source, dest);
+async function selectSkills(available) {
+  if (process.argv.includes('--all')) return available;
+
+  const { skills } = await inquirer.prompt([
+    {
+      type: 'checkbox',
+      name: 'skills',
+      message: '📦 Select skills to install:',
+      choices: available,
+      validate: (answer) => answer.length > 0 || 'You must select at least one skill',
+    },
+  ]);
+  return skills;
 }
 
 async function main() {
-  try {
-    console.log('\n🚀 Agents Skills Installer\n');
+  console.log('\n🚀 Agents Skills Installer\n');
 
-    const availableSkills = await getSkills();
+  const selected = await selectSkills(listSkills());
+  const skills = [...new Set(selected.flatMap((name) => [name, ...(REQUIRED_SKILLS[name] ?? [])]))].sort();
 
-    if (availableSkills.length === 0) {
-      console.log('❌ No skills found');
-      process.exit(1);
-    }
+  console.log(`\n📥 Installing to ${claudeDir}\n`);
+  skills.forEach((name) => install(path.join('skills', name)));
+  if (skills.some((name) => ORCHESTRATORS.includes(name))) {
+    ORCHESTRATOR_DIRS.forEach(install);
+  }
 
-    // Seleção com checkboxes
-    const answers = await inquirer.prompt([
-      {
-        type: 'checkbox',
-        name: 'skills',
-        message: '📦 Select skills to install:',
-        choices: availableSkills.map((skill) => ({
-          name: skill,
-          value: skill,
-        })),
-        validate: (answer) => {
-          return answer.length > 0 || 'You must select at least one skill';
-        },
-      },
-    ]);
+  console.log('\n✅ Installation complete!\n');
 
-    const selectedSkills = answers.skills;
-
-    console.log(`\n📥 Installing ${selectedSkills.length} skill(s) to ${destDir}\n`);
-
-    for (const skill of selectedSkills) {
-      await copySkill(skill, destDir);
-    }
-
-    console.log('\n✅ Installation complete!\n');
-    console.log('Your skills have been installed to: .agents/skills/\n');
-  } catch (error) {
-    console.error('❌ Error:', error.message);
-    process.exit(1);
+  if (fs.existsSync(legacySkillsDir)) {
+    console.log('⚠️  Este projeto tem skills da versão antiga em .agents/skills/.');
+    console.log('   Revise e remova as que vieram deste instalador: a setup-claude-md pode copiá-las por cima das novas.\n');
   }
 }
 
-main();
+main().catch((error) => {
+  console.error('❌ Error:', error.message);
+  process.exit(1);
+});

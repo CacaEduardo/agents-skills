@@ -10,6 +10,9 @@ agents-skills/
 │   ├── create-prd/
 │   ├── create-tasks/
 │   └── ...
+├── agents/                 # Agents usados pelos orquestradores
+├── hooks/                  # Trava de comandos dos agents
+├── orchestrator/           # Regras e script Git dos orquestradores
 ├── package.json            # Configuração npm
 └── README.md              # Documentação principal
 ```
@@ -55,7 +58,9 @@ mkdir skills/my-new-skill
 mkdir skills/my-new-skill/references
 ```
 
-4. **Commit as mudanças**:
+4. **Se a skill ler arquivos de outra**, registre a dependência em `REQUIRED_SKILLS`, no `bin/install.js`
+
+5. **Commit as mudanças**:
 ```bash
 git add skills/my-new-skill
 git commit -m "feat: add my-new-skill"
